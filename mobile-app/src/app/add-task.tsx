@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
@@ -39,7 +40,7 @@ async function scheduleReminder(name: string, date: Date) {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('task-reminders', {
       name: 'Task reminders',
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: AndroidImportance.HIGH,
     });
   }
 
@@ -65,6 +66,14 @@ type Task = {
 };
 
 const storageKey = 'study-buddy.tasks';
+
+function isFutureDate(date: Date) {
+  return date.getTime() > Date.now();
+}
+
+function createTaskId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 export default function AddTaskScreen() {
   const [name, setName] = useState('');
@@ -160,7 +169,7 @@ export default function AddTaskScreen() {
     if (Platform.OS !== 'web' && reminderHours && !keepReminder) {
       const due = new Date(`${date}T09:00:00`);
       reminderDate = new Date(due.getTime() - reminderHours * 60 * 60 * 1000);
-      if (!date || !Number.isFinite(reminderDate.getTime()) || reminderDate.getTime() <= Date.now()) {
+      if (!date || !Number.isFinite(reminderDate.getTime()) || !isFutureDate(reminderDate)) {
         setHasError(true);
         setMessage('Choose a due date that puts the reminder in the future.');
         return;
@@ -169,7 +178,7 @@ export default function AddTaskScreen() {
 
     const task: Task = {
       ...editing,
-      id: editing?.id ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      id: editing?.id ?? createTaskId(),
       name: name.trim(),
       subject: subject.trim(),
       dueDate: date,
